@@ -1,7 +1,7 @@
 # 📚 Book Recommendation System using NLP & Stable Diffusion
 
 ### Authors
-**Handong Wang**, **Vijay Rajkumar Yadav**, **Swapnanil Das**  
+**Handong Wang**, **Swapnanil Das**, **Vijay Rajkumar Yadav**,   
 *Cleveland State University, USA*
 
 ---
