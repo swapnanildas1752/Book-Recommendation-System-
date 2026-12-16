@@ -6,6 +6,7 @@ import re
 ROOT = Path(__file__).resolve().parent
 CATALOG = ROOT / "catalog.csv"
 DATA = ROOT / "data"
+DEMO_RANKED = DATA / "catalog_recommendations.csv"
 RANKED = DATA / "keywords_final.csv"
 WITH_COVERS = DATA / "keywords_final_with_images.csv"
 RENAMED = DATA / "keywords_last_with_renamed_images.csv"

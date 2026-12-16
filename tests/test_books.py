@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "SourceCode"))
@@ -16,6 +17,7 @@ from genMainHtml import build_site, ranking
 from genPageHtml import recommendations
 from recommend import Recommender
 from renameImage import convert
+from similarity_io import load_similarity, save_similarity
 
 
 class Links(HTMLParser):
@@ -81,6 +83,19 @@ class BookTests(unittest.TestCase):
             links.feed(page.read_text(encoding="utf-8"))
             for path in links.paths:
                 self.assertTrue((page.parent / path).is_file(), path)
+
+    def test_similarity_matrix_must_match_the_catalog(self):
+        path = self.root / "scores.npy"
+        expected = np.eye(2)
+        save_similarity(path, expected, "original")
+        np.testing.assert_array_equal(load_similarity(path, "original", 2), expected)
+        with self.assertRaisesRegex(ValueError, "Rebuild scores.npy"):
+            load_similarity(path, "different-order", 2)
+        with self.assertRaisesRegex(ValueError, "Unexpected dimensions"):
+            load_similarity(path, "original", 3)
+        path.with_suffix(".sha256").unlink()
+        with self.assertRaisesRegex(ValueError, "Rebuild scores.npy"):
+            load_similarity(path, "original", 2)
 
     @patch("BookCover.requests.post")
     def test_optional_covers(self, post):

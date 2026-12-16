@@ -37,7 +37,7 @@ The [sample catalog](SourceCode/catalog.csv) contains the 500 titles, IDs, ratin
 From the repository root, use Python 3.11 and run the following commands.
 
 ```bash
-python -m venv .venv
+python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python SourceCode/recommend.py 1100060 --top 3
@@ -53,8 +53,10 @@ Open [the rankings](SourceCode/index.html) in a browser after downloading the re
 
 ```bash
 python SourceCode/recommend.py --export
-python SourceCode/genMainHtml.py
+python SourceCode/genMainHtml.py --csv SourceCode/data/catalog_recommendations.csv
 ```
+
+The offline export uses `catalog_recommendations.csv`. The notebooks save their description-based results to a separate file.
 
 For a different collection, add `--csv path/to/books.csv` to the first command. The required columns are `Id` and `Name`. Use unique IDs made of letters, digits, underscores or hyphens. Optional columns include `Description`, `keywords`, `Authors`, `Publisher`, `Rating` and `PublishYear`.
 

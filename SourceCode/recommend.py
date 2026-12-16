@@ -5,7 +5,7 @@ from pathlib import Path
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 
-from catalog import CATALOG, RANKED, read_books, write_books
+from catalog import CATALOG, DEMO_RANKED, read_books, write_books
 
 
 class Recommender:
@@ -46,7 +46,7 @@ def main():
     parser.add_argument("book", nargs="?", help="Exact title or ID")
     parser.add_argument("--csv", type=Path, default=CATALOG)
     parser.add_argument("--top", type=int, default=5)
-    parser.add_argument("--export", type=Path, nargs="?", const=RANKED, metavar="PATH",
+    parser.add_argument("--export", type=Path, nargs="?", const=DEMO_RANKED, metavar="PATH",
                         help="Save recommendations for every ID.")
     args = parser.parse_args()
     if not (args.book or args.export) or args.top < 1:

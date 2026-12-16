@@ -9,6 +9,7 @@ __pycache__/
 /SourceCode/cover/
 /SourceCode/generated_covers/
 /SourceCode/*.npy
+/SourceCode/book_cosine_sim_*.sha256
 /SourceCode/*.bin
 /SourceCode/*.csv
 !/SourceCode/catalog.csv
