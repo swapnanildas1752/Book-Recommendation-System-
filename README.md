@@ -1,120 +1,47 @@
-# 📚 Book Recommendation System using NLP & Stable Diffusion
+# Book recommendation and cover generation
 
-### Authors
-**Handong Wang**, **Swapnanil Das**, **Vijay Rajkumar Yadav**,   
-*Cleveland State University, USA*
+**Handong Wang**, **Swapnanil Das**, **Vijay Rajkumar Yadav**  
+CIS 660 · Cleveland State University, USA
 
----
+How well can a recommender match books using their content alone? We compared TF-IDF and Word2Vec on book descriptions, then used keywords to generate cover art with Stable Diffusion.
 
-## 🧠 Overview
-This project presents a **content-based book recommendation system** that combines **Natural Language Processing (NLP)** and **Generative AI** to recommend thematically similar books and generate visually aligned book covers.
+[Project slides](presentation/nlp-book-2-with-references.pdf) · [Recorded demo](demo/demo%20video.mov) · [Report](report/Report.doc)
 
-Instead of relying on user interaction data like ratings or clicks, this system analyzes **book descriptions** using textual features and computes **semantic similarity** using models like **TF-IDF**, **Word2Vec**, and **KeyBERT**.  
-To enhance visual engagement, **Stable Diffusion** is used to generate thematic book covers automatically from the extracted keywords and descriptions.
+## Try a recommendation
 
----
+The [sample catalog](SourceCode/catalog.csv) contains the 500 titles, IDs, ratings and publication years from our original ranking tables. The local demo uses title words by default. It also uses descriptions and keywords if you supply those columns.
 
-## 🏗️ System Architecture
+From the repository root, use Python 3.11 and run the following commands.
 
-### 1. NLP-Based Recommendation Module
-- **TF-IDF Vectorization:** Captures keyword importance and computes pairwise cosine similarity between book descriptions.  
-- **Word2Vec Embeddings:** Models semantic relationships between words to detect deep thematic connections.  
-- **KeyBERT:** Extracts top representative keywords to guide both textual similarity and prompt generation for image synthesis.
-
-### 2. Generative Book Cover Module
-- **Stable Diffusion:** Generates high-quality, thematically coherent book covers using auto-generated prompts.  
-- **Prompt Construction:** Combines book titles, summaries, and extracted keywords for accurate visual context.  
-- **Filtering:** Employs keyword-image matching and optional aesthetic scoring to ensure quality results.
-
----
-
-## 🔍 Methodology
-1. **Data Preprocessing:**  
-   - Clean and tokenize book descriptions.  
-   - Remove stopwords and punctuation.  
-2. **Feature Extraction:**  
-   - Generate TF-IDF and Word2Vec vectors.  
-   - Extract KeyBERT keywords.  
-3. **Similarity Computation:**  
-   - Compute cosine similarity matrices.  
-   - Rank top-N most similar books for recommendations.  
-4. **Generative Image Modeling:**  
-   - Construct prompts using title + top keywords.  
-   - Generate multiple candidate covers using Stable Diffusion.  
-   - Select the most semantically relevant image.
-
----
-
-## 💻 Tech Stack
-
-| Category | Tools/Models Used |
-|-----------|------------------|
-| **Language** | Python |
-| **Libraries** | NumPy, Pandas, Scikit-learn, Gensim, KeyBERT |
-| **Embedding Models** | TF-IDF, Word2Vec |
-| **Generative Model** | Stable Diffusion |
-| **Visualization** | Matplotlib, Seaborn |
-| **Deployment** | Flask / Streamlit (optional) |
-
----
-
-## 🚀 How to Run
-
-### 1. Clone the Repository
 ```bash
-git clone https://github.com/<your-username>/Book-Recommendation-System.git
-cd Book-Recommendation-System
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python SourceCode/recommend.py 1100060 --top 3
 ```
 
-### 2. Install Dependencies
+For *Computer Processing of Remotely-Sensed Images*, the first match is *Classification Methods for Remotely Sensed Data*. The other two matches share the word “introduction”. This illustrates why the original experiments also used descriptions.
+
+You can pass an exact title in quotes or a book ID. Use the ID to distinguish editions. A title with no shared terms returns no matches. Ratings and publication years only affect the catalog view.
+
+## Browse locally
+
+Open [the rankings](SourceCode/index.html) in a browser after downloading the repository. To generate detail pages with recommendations, run both commands below, then open `SourceCode/site/index.html`.
+
 ```bash
-pip install -r requirements.txt
+python SourceCode/recommend.py --export
+python SourceCode/genMainHtml.py
 ```
 
-### 3. Run the Application
-```bash
-python app.py
-```
-**or if using Streamlit:**
-```bash
-streamlit run app.py
-```
+For a different collection, add `--csv path/to/books.csv` to the first command. The required columns are `Id` and `Name`. Use unique IDs made of letters, digits, underscores or hyphens. Optional columns include `Description`, `keywords`, `Authors`, `Publisher`, `Rating` and `PublishYear`.
 
-### 4. Input
-Enter a book title or description to receive:
-- Top-N recommended books
-- Auto-generated book covers
+## Original experiments
 
----
+The [notebook guide](SourceCode/README.md) lists the additional data and dependencies. The research notebooks compared two similarity matrices for up to 5,000 descriptions and averaged the scores for a 500-book gallery. The smaller title demo above runs without those external files.
 
-## 📊 Results Summary
+- [TF-IDF](SourceCode/sim_tfidf.ipynb) weights shared keywords and metadata.
+- [Word2Vec](SourceCode/sim_word2vec.ipynb) averages word vectors for each description.
+- [Combined recommendations](SourceCode/recommedation.ipynb) rank neighbors by the mean of the two cosine scores.
+- [Cover generation](SourceCode/BookCover.py) sends a prompt to a local image server only when explicitly run. The notebook guide also describes a word cloud alternative.
 
-- **TF-IDF Similarity:** Captures strong topical relevance between books.  
-- **Word2Vec Similarity:** Groups semantically related descriptions with subtle lexical differences.  
-- **Stable Diffusion Covers:** Produced visually consistent covers aligning with the themes of the recommended books.
-
-**Example:**
-- *“Coast: From the Air”* → Generated image depicting coastal landscapes  
-- *“Computer Processing of Remotely-Sensed Images”* → Abstract digital imagery consistent with technical content
-
----
-
-## 📈 Future Enhancements
-- Integrate **Sentence-BERT** for contextualized embeddings.  
-- Add **user feedback loops** (clicks, ratings) for hybrid recommendations.  
-- Use **CLIP-based metrics** to evaluate text–image alignment.  
-- Implement **customizable cover generation** (genre, tone, color palette).
-
----
-
-## 🗾 References
-1. Mikolov et al., *Word2Vec: Efficient Estimation of Word Representations in Vector Space*, 2013  
-2. Pennington et al., *GloVe: Global Vectors for Word Representation*, 2014  
-3. Reimers & Gurevych, *Sentence-BERT*, 2019  
-4. Grootendorst, *KeyBERT: Easy Keyword Extraction with BERT*, 2020  
-5. Rombach et al., *High-Resolution Image Synthesis with Latent Diffusion Models (CVPR 2022)*  
-
----
-
-## ✨ Acknowledgments
-This project was developed as part of the coursework at **Cleveland State University** under the guidance of faculty and peers in the field of **Artificial Intelligence and Data Science**.
+Run `python -m unittest discover -s tests -v` to check ranking, catalog export, gallery links and cover handling. The tests use a simulated image server.

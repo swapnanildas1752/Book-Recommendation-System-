@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.DS_Store
+/SourceCode/data/
+/SourceCode/site/
+/SourceCode/cover/
+/SourceCode/generated_covers/
+/SourceCode/*.npy
+/SourceCode/*.bin
+/SourceCode/*.csv
+!/SourceCode/catalog.csv

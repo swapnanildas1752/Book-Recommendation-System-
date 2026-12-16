@@ -1,57 +1,61 @@
-import pandas as pd
-import requests
+"""Request optional covers from a locally running Stable Diffusion WebUI."""
+import argparse
 import base64
-from PIL import Image
 from io import BytesIO
-import os
+from pathlib import Path
 
-# 读取CSV文件
-csv_path = "keywords_final.csv"
-df = pd.read_csv(csv_path)
+from PIL import Image
+import requests
 
-# 输出图像保存路径
-output_dir = "generated_covers"
-os.makedirs(output_dir, exist_ok=True)
+from catalog import RANKED, WITH_COVERS, read_books, write_books
 
-# 请求配置
-url = "http://127.0.0.1:7860/sdapi/v1/txt2img"
-headers = {"Content-Type": "application/json"}
+ENDPOINT = "http://127.0.0.1:7860/sdapi/v1/txt2img"
 
-for idx, row in df.iterrows():
-    keyword = row["keywords"]
-    prompt = f"A book cover titled '{keyword}', classical painting, caduceus and cross, religious medicine theme, golden lighting, intricate, detailed"
-    negative_prompt = "low quality, blurry, bad anatomy, distorted text, watermark"
 
+def generate(prompt, output):
     payload = {
         "prompt": prompt,
-        "negative_prompt": negative_prompt,
-        "steps": 30,
-        "cfg_scale": 8,
-        "width": 768,
-        "height": 1152,
-        "sampler_name": "DPM++ 2M Karras",
-        "seed": -1
+        "negative_prompt": "low quality, blurry, distorted text, watermark",
+        "steps": 30, "cfg_scale": 8, "width": 768, "height": 1152,
+        "sampler_name": "DPM++ 2M Karras", "seed": -1,
     }
+    response = requests.post(ENDPOINT, json=payload, timeout=(5, 300))
+    response.raise_for_status()
+    data = response.json()
+    if not isinstance(data, dict) or not isinstance(data.get("images"), list) or not data["images"]:
+        raise ValueError("The local server did not return any images.")
+    encoded = data["images"][0]
+    if not isinstance(encoded, str):
+        raise ValueError("Expected a base64 image from the local server.")
+    contents = base64.b64decode(encoded.split(",", 1)[-1], validate=True)
+    with Image.open(BytesIO(contents)) as image:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        image.save(output, format="PNG")
 
+
+def generate_covers(source, output, limit):
+    if source.resolve() == output.resolve():
+        raise ValueError("Choose a new output file for the cover paths.")
+    books = read_books(source)
+    for book in books[:limit]:
+        target = Path("generated_covers") / (book["Id"] + ".png")
+        topic = book.get("keywords") or book.get("Description") or book["Name"]
+        prompt = f"Painted book cover for {book['Name']}. {topic[:300]}. Portrait format."
+        generate(prompt, output.parent / target)
+        book["image_path"] = target.as_posix()
+        print(f"Saved {target}")
+    write_books(books, output)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--csv", type=Path, default=RANKED)
+    parser.add_argument("--output", type=Path, default=WITH_COVERS)
+    parser.add_argument("--limit", type=int, default=1, help="Number of covers to request.")
+    args = parser.parse_args()
+    if args.limit < 1:
+        parser.error("--limit must be positive")
     try:
-        response = requests.post(url, json=payload, headers=headers)
-        r = response.json()
-        image_data = base64.b64decode(r['images'][0])
-        image = Image.open(BytesIO(image_data))
-
-
-        filename = f"{keyword.replace(' ', '_')}.png"
-        filepath = os.path.join(output_dir, filename)
-        image.save(filepath)
-
-        # 更新 CSV 中的 image path
-        df.at[idx, "image path"] = filepath
-        print(f"✅ Generated: {filepath}")
-
-    except Exception as e:
-        print(f"❌ Failed for '{keyword}': {e}")
-        df.at[idx, "image path"] = "ERROR"
-
-# 保存新的 CSV 文件
-df.to_csv("keywords_final_with_images.csv", index=False)
-print("✅ 所有封面生成完毕，结果已保存为 keywords_final_with_images.csv")
+        generate_covers(args.csv, args.output, args.limit)
+    except (OSError, ValueError, requests.RequestException) as exc:
+        parser.error(str(exc))

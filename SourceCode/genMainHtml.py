@@ -1,88 +1,75 @@
-import pandas as pd
-import os
+"""Generate an index and detail pages in one pass."""
+import argparse
+from html import escape
+from pathlib import Path
 
-# Load the data from the CSV file
-model_data = pd.read_csv("data/keywords_final.csv")
+from catalog import RANKED, ROOT, read_books
 
-# Sort by Rating (descending) and PublishYear (descending)
-rating_ranking = model_data[['Name', 'Rating', 'Id']].sort_values(by='Rating', ascending=False)
-publish_year_ranking = model_data[['Name', 'PublishYear', 'Id']].sort_values(by='PublishYear', ascending=False)
+from genPageHtml import build_pages, document
 
-# Create the HTML content
-html_content = f"""
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Book Rankings</title>
-    <style>
-        body {{ font-family: Arial, sans-serif; margin: 20px; }}
-        h1 {{ color: #333; }}
-        .rankings {{ display: flex; justify-content: space-between; }}
-        .ranking {{ width: 45%; }}
-        table {{ border-collapse: collapse; width: 100%; }}
-        th, td {{ border: 1px solid #ddd; padding: 8px; text-align: left; }}
-        th {{ background-color: #f2f2f2; }}
-    </style>
-</head>
-<body>
-    <h1>Book Rankings</h1>
 
-    <div class="rankings">
-        <div class="ranking">
-            <h2>Rating Ranking</h2>
-            <table>
-                <tr>
-                    <th>Book Name</th>
-                    <th>Rating</th>
-                </tr>
-"""
+def ranking(books, *, links=True):
+    """Include both original rankings without referring to absent detail pages."""
+    def value(book, field):
+        try:
+            return float(book.get(field, ""))
+        except (ValueError, TypeError):
+            return float("-inf")
 
-# Add Rating Ranking data to HTML with hyperlinks
-for index, row in rating_ranking.iterrows():
-    book_link = f'<a href="page/{row["Id"]}.html">{row["Name"]}</a>'
-    html_content += f"""
-                <tr>
-                    <td>{book_link}</td>
-                    <td>{row['Rating']}</td>
-                </tr>
-"""
+    rows = []
+    for book in sorted(books, key=lambda b: value(b, "Rating"), reverse=True):
+        key = book["Id"]
+        title = escape(book["Name"])
+        if links:
+            title = f'<a href="page/{key}.html">{title}</a>'
+        rating = escape(book.get("Rating") or "—")
+        year = escape(book.get("PublishYear") or "—")
+        rows.append(f'<tr id="book-{key}"><td>{title}</td><td>{rating}</td><td>{year}</td></tr>')
+    summary = f"{len(rows):,} titles"
+    if links:
+        summary += " · Select a book to see its recommendations."
+    else:
+        summary += " · Original project rankings. Use the Python demo to generate recommendations."
+    body = (
+        f'<h1>Book rankings</h1><p class="note">{summary}</p>'
+        '<p><button id="rating" type="button">Highest rated</button> '
+        '<button id="year" type="button">Newest first</button></p>'
+        '<table><thead><tr><th>Title</th><th>Rating</th><th>Year</th></tr></thead><tbody>\n'
+        + "\n".join(rows) + """
+</tbody></table>
+<script>
+const table = document.querySelector('tbody');
+function rank(column) {
+  const rows = Array.from(table.rows);
+  const score = row => Number(row.cells[column].textContent) || 0;
+  rows.sort((a, b) => score(b) - score(a));
+  table.append(...rows);
+}
+document.getElementById('rating').onclick = () => rank(1);
+document.getElementById('year').onclick = () => rank(2);
+</script>"""
+    )
+    return document("Book rankings", body)
 
-html_content += """
-            </table>
-        </div>
 
-        <div class="ranking">
-            <h2>Publish Year Ranking</h2>
-            <table>
-                <tr>
-                    <th>Book Name</th>
-                    <th>Publish Year</th>
-                </tr>
-"""
+def build_site(books, source, site):
+    build_pages(books, source, site)
+    (site / "index.html").write_text(ranking(books), encoding="utf-8")
 
-# Add Publish Year Ranking data to HTML with hyperlinks
-for index, row in publish_year_ranking.iterrows():
-    book_link = f'<a href="page/{row["Id"]}.html">{row["Name"]}</a>'
-    html_content += f"""
-                <tr>
-                    <td>{book_link}</td>
-                    <td>{row['PublishYear']}</td>
-                </tr>
-"""
 
-html_content += """
-            </table>
-        </div>
-    </div>
-</body>
-</html>
-"""
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--csv", type=Path, default=RANKED)
+    parser.add_argument("--output", type=Path, default=ROOT / "site")
+    args = parser.parse_args()
+    if args.output.resolve() == ROOT:
+        parser.error("Choose a separate output directory to preserve the original rankings.")
+    try:
+        build_site(read_books(args.csv), args.csv, args.output)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    print(f"Open {args.output / 'index.html'}")
 
-# Save the HTML content to a file
-output_file_path = "index.html"
-with open(output_file_path, "w", encoding="utf-8") as file:
-    file.write(html_content)
 
-print(f"Generated main page: {output_file_path}")
+if __name__ == "__main__":
+    main()

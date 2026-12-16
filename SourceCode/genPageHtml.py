@@ -1,80 +1,86 @@
-import pandas as pd
-import os
+"""Build local detail pages from the recommendations CSV."""
+from html import escape
+import json
+import shutil
 
-# Load the data from the CSV file
-model_data = pd.read_csv("data/keywords_last_with_renamed_images.csv")
 
-model_data['html_path'] = ''
-# Create the output directory if it doesn't exist
-output_dir = "page"
-if not os.path.exists(output_dir):
-    os.makedirs(output_dir)
+STYLE = """
+:root{color-scheme:light dark;--accent:#126260;--line:#c7d8d4;--muted:#536563}
+@media(prefers-color-scheme:dark){:root{--accent:#88dad1;--line:#35514e;--muted:#b7cbca}}
+body{font:1rem/1.55 system-ui,sans-serif;max-width:64rem;padding:2rem 5%;margin:auto}
+a{color:var(--accent);text-underline-offset:.2em}h1,h2{font-family:Georgia,serif;line-height:1.2}
+h1{font-size:clamp(1.65rem,5vw,2.5rem)}p{max-width:68ch}small,.note{color:var(--muted)}
+img{max-width:35%;height:auto;float:right;margin:1em 0 2em 1.5em}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:.6em .45em;text-align:left;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{position:sticky;top:0;background:Canvas}td+td,th+th{text-align:right;white-space:nowrap}
+td:first-child{width:72%}li{margin-bottom:.65em}h2{clear:both;padding-top:1.2rem}
+@media(max-width:36rem){body{padding:1rem 4%}table{font-size:.88rem}td:first-child{width:60%}}
+"""
 
-# Generate HTML files for each book
-for index, row in model_data.iterrows():
-    book_id = row['Id']
-    name = row['Name']
-    authors = row['Authors']
-    publish_year = row['PublishYear']
-    publisher = row['Publisher']
-    description = row['Description']
-    rating = row['Rating']
-    recommended_ids = eval(row['recommended_ids'])  # Convert string representation of list to actual list
-    image_path = f"../{row['image_path']}"
 
-    # Create HTML content
-    recommended_books = ''.join(
-        [f'<div style="margin: 5px;">'
-         f'<a href="{id}.html">'  # Add hyperlink here
-         f'<img src="../cover/{id}.jpg" alt="Book Cover" style="width:100px;height:150px;margin:5px; border: 1px solid gray;">'
-         f'</a>'
-         f'<p>{model_data.loc[model_data["Id"] == id, "Name"].values[0]}</p>'
-         f'</div>' for id in recommended_ids]
+def document(title, body):
+    return (
+        '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        f'<title>{escape(title)}</title><style>{STYLE}</style></head>\n'
+        f'<body><main>{body}</main></body></html>\n'
     )
 
-    html_content = f"""
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>{name}</title>
-        <style>
-            body {{ font-family: Arial, sans-serif; margin: 20px; }}
-            h1 {{ color: #333; }}
-            .book-info {{ display: flex; align-items: flex-start; margin-bottom: 20px; }}
-            .book-details {{ flex: 1; }}
-            .book-cover {{ margin-left: 20px; }}
-            .recommended {{ margin-top: 40px; }}
-            .recommended img {{ width: 100px; height: 150px; border: 1px solid gray; margin: 5px; }}
-        </style>
-    </head>
-    <body>
-        <div class="book-info">
-            <div class="book-details">
-                <h1>{name}</h1>
-                <p><strong>Authors:</strong> {authors}</p>
-                <p><strong>Publish Year:</strong> {publish_year}</p>
-                <p><strong>Publisher:</strong> {publisher}</p>
-                <p><strong>Rating:</strong> {rating}</p>
-                <p><strong>Description:</strong> {description}</p>
-            </div>
-            <div class="book-cover">
-                <img src="{image_path}" alt="{name} Cover" style="width:200px;height:300px; border: 1px solid gray;">
-            </div>
-        </div>
-        <div class="recommended">
-            <h2>Recommended Books:</h2>
-            {recommended_books}
-        </div>
-    </body>
-    </html>
-    """
 
-    # Save the HTML content to a file
-    html_file_path = os.path.join(output_dir, f"{book_id}.html")
-    model_data.at[index, 'html_path'] = html_file_path
-    with open(html_file_path, "w", encoding="utf-8") as file:
-        file.write(html_content)
+def recommendations(book):
+    try:
+        ids = json.loads(book.get("recommended_ids") or "[]")
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Expected a JSON array of IDs for {book['Id']}") from exc
+    if not isinstance(ids, list) or any(type(key) not in (str, int) for key in ids):
+        raise ValueError(f"Invalid recommendation IDs for {book['Id']}")
+    return [str(key) for key in ids]
 
-    print(f"Generated HTML file: {html_file_path}")
+
+def cover_image(book, source, site):
+    relative = book.get("image_path") or book.get("image path")
+    if not relative:
+        return ""
+    path = (source.parent / relative).resolve()
+    if not path.is_relative_to(source.parent.resolve()) or not path.is_file():
+        return ""
+    if path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
+        return ""
+    folder = site / "cover"
+    folder.mkdir(exist_ok=True)
+    dest = folder / (book["Id"] + path.suffix.lower())
+    if path != dest.resolve():
+        shutil.copyfile(path, dest)
+    return f'<img src="../cover/{dest.name}" alt="Cover for {escape(book["Name"])}">'
+
+
+def build_pages(books, source, site):
+    by_id = {book["Id"]: book for book in books}
+    folder = site / "page"
+    folder.mkdir(parents=True, exist_ok=True)
+    for book in books:
+        key = book["Id"]
+        links = []
+        for other in recommendations(book):
+            if other in by_id and other != key:
+                links.append(f'<li><a href="{other}.html">{escape(by_id[other]["Name"])}</a></li>')
+        details = [escape(book[field]) for field in ("Authors", "Publisher", "PublishYear") if book.get(field)]
+        if book.get("Rating"):
+            details.append("Rating " + escape(book["Rating"]))
+        body = (
+            f'<a href="../index.html#book-{key}">← Back to catalog</a>'
+            + cover_image(book, source, site)
+            + f'<h1>{escape(book["Name"])}</h1><p class="note">{" · ".join(details)}</p>'
+            + f'<p>{escape(book.get("Description", ""))}</p>'
+        )
+        if links:
+            body += '<h2>Recommended books</h2><ol>' + "".join(links) + "</ol>"
+        else:
+            body += "<p>No recommendations available for this title.</p>"
+        (folder / f"{key}.html").write_text(document(book["Name"], body), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    from genMainHtml import main
+    main()
