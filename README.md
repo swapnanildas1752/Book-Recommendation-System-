@@ -7,6 +7,29 @@ How well can a recommender match books using their content alone? We compared TF
 
 [Project slides](presentation/nlp-book-2-with-references.pdf) · [Recorded demo](demo/demo%20video.mov) · [Report](report/Report.doc)
 
+## Sample output
+
+The offline demo looks up *Coast: From the Air* in the included 500-title catalog. It ranks matches by cosine similarity on title words.
+
+| Rank | Recommended title | Similarity |
+| ---: | --- | ---: |
+| 1 | Coast | 0.652 |
+| 2 | The Western Coast | 0.440 |
+| 3 | Coast: The Journey Continues | 0.371 |
+
+```bash
+python SourceCode/recommend.py 1100144 --top 3
+```
+
+<details>
+<summary>View the original project screenshot and book covers</summary>
+
+![Original book detail page showing Coast: From the Air and the recommended title Coast: The Journey Continues](demo/book-page.jpg)
+
+This screenshot is from [slide 24 of the project presentation](presentation/nlp-book-2-with-references.pdf#page=24). The original gallery used description-based recommendations and experimental generated covers.
+
+</details>
+
 ## Try a recommendation
 
 The [sample catalog](SourceCode/catalog.csv) contains the 500 titles, IDs, ratings and publication years from our original ranking tables. The local demo uses title words by default. It also uses descriptions and keywords if you supply those columns.
