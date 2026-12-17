@@ -21,6 +21,16 @@ The offline demo looks up *Coast: From the Air* in the included 500-title catalo
 python SourceCode/recommend.py 1100144 --top 3
 ```
 
+### Generated cover concepts
+
+I generated these covers locally with Stable Diffusion. The coastal covers pair with the query book and two recommendations above. The sci-fi cover is a separate prompt experiment.
+
+| *Coast: From the Air* · Query book | *The Western Coast* · Recommendation |
+| --- | --- |
+| ![Watercolor aerial view of a coastline](demo/covers/coast-from-the-air.png) | ![Watercolor of a red-and-white lighthouse beside breaking waves](demo/covers/the-western-coast.png) |
+| **Coast: The Journey Continues** · Recommendation | **Retro Sci-Fi** · Prompt experiment |
+| ![A hiker on a coastal path overlooking the sea](demo/covers/coast-the-journey-continues.png) | ![A red figure floating above a forest beneath a bright moon](demo/covers/retro-sci-fi.png) |
+
 <details>
 <summary>View the original project screenshot and book covers</summary>
 
