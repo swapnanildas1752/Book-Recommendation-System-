@@ -25,6 +25,8 @@ python SourceCode/recommend.py 1100144 --top 3
 
 I generated these covers locally with Stable Diffusion. The coastal covers pair with the query book and two recommendations above. The sci-fi cover is a separate prompt experiment.
 
+**Cover setup.** Stable Diffusion 1.5 (`v1-5-pruned-emaonly.safetensors`) in AUTOMATIC1111. All four renders used DPM++ 2M with a Karras schedule, 20 steps, CFG 7, and 512 × 512 pixels. [See the prompts, seeds, and WebUI build](demo/covers/README.md).
+
 | *Coast: From the Air* · Query book | *The Western Coast* · Recommendation |
 | --- | --- |
 | ![Watercolor aerial view of a coastline](demo/covers/coast-from-the-air.png) | ![Watercolor of a red-and-white lighthouse beside breaking waves](demo/covers/the-western-coast.png) |
@@ -69,6 +71,12 @@ python SourceCode/genMainHtml.py --csv SourceCode/data/catalog_recommendations.c
 The offline export uses `catalog_recommendations.csv`. The notebooks save their description-based results to a separate file.
 
 For a different collection, add `--csv path/to/books.csv` to the first command. The required columns are `Id` and `Name`. Use unique IDs made of letters, digits, underscores or hyphens. Optional columns include `Description`, `keywords`, `Authors`, `Publisher`, `Rating` and `PublishYear`.
+
+## How it works
+
+- **Offline recommendations.** scikit-learn turns the included book titles into sparse TF-IDF vectors and ranks other books by cosine similarity. A custom catalog can add descriptions and keywords.
+- **Coursework experiment.** The notebooks compare TF-IDF on keywords and metadata with averaged Word2Vec embeddings of book descriptions. The combined ranking averages the two cosine similarity scores. KeyBERT extracts keywords during preprocessing, and the Word2Vec run starts with Google News vectors.
+- **Cover generation.** The optional Python script builds a prompt from the book metadata and sends it to the local AUTOMATIC1111 API. It saves the returned image as a PNG that the HTML gallery can display. The four cover concepts above were rendered with prompts entered directly in the WebUI.
 
 ## Original experiments
 
