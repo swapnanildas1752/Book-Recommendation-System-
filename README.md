@@ -88,3 +88,7 @@ The [notebook guide](SourceCode/README.md) lists the additional data and depende
 - [Cover generation](SourceCode/BookCover.py) sends a prompt to a local image server only when explicitly run. The notebook guide also describes a word cloud alternative.
 
 Run `python -m unittest discover -s tests -v` to check ranking, catalog export, gallery links and cover handling. The tests use a simulated image server.
+
+## License
+
+The project code is licensed under the [GNU General Public License v3.0](LICENSE).
